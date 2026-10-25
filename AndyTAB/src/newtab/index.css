@@ -374,6 +374,8 @@ body[data-theme="dark"]::after {
 }
 
 #search-btn {
+    position: relative;
+    isolation: isolate;
     padding: 14px var(--space-5);
     background: var(--color-primary);
     color: white;
@@ -382,6 +384,21 @@ body[data-theme="dark"]::after {
     font-size: 1.2rem;
     transition: background 0.2s ease;
     border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+/* 向右延伸 1px，消除与搜索栏圆角之间的白色抗锯齿缝隙 */
+#search-btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: -1px;
+    z-index: -1;
+    background: inherit;
+    border-radius: inherit;
+    transition: background 0.2s ease;
+    pointer-events: none;
 }
 
 #search-btn:hover {
@@ -605,7 +622,7 @@ body[data-theme="dark"]::after {
     background: none;
     color: #000000;
     border: 2px dashed #000000;
-    border-radius: 8px;
+    border-radius: 2px;
     cursor: pointer;
     font-size: 24px;
     display: none;
@@ -1093,7 +1110,7 @@ body[data-theme="dark"]::after {
     color: white;
     border: none;
     padding: 12px;
-    border-radius: 8px;
+    border-radius: 2px;
     font-size: 1rem;
     cursor: pointer;
     transition: all 0.3s ease;
@@ -1185,7 +1202,7 @@ body[data-theme="dark"]::after {
 .icon-item {
     width: 60px;
     height: 60px;
-    border-radius: 8px;
+    border-radius: 2px;
     background: rgba(255, 255, 255, 0.2);
     cursor: pointer;
     display: flex;
@@ -2019,7 +2036,7 @@ body[data-theme="dark"]::after {
 .backup-actions .btn {
     padding: 8px 16px;
     font-size: 0.85rem;
-    border-radius: 6px;
+    border-radius: 2px;
 }
 
 .about-info {
@@ -2089,7 +2106,7 @@ body[data-theme="dark"]::after {
     align-items: center;
     padding: 14px 18px;
     background: white;
-    border-radius: 10px;
+    border-radius: 2px;
     transition: all 0.3s ease;
     border: 1px solid #f0f2f5;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -2494,7 +2511,7 @@ body[data-theme="dark"]::after {
     color: white;
     width: 20px;
     height: 20px;
-    border-radius: 5px;
+    border-radius: 2px;
     font-size: 0.72rem;
     line-height: 1;
     cursor: pointer;
@@ -2725,7 +2742,7 @@ body[data-theme="dark"]::after {
     padding: 18px 10px;
     background: white;
     border: 2px solid #eef0f3;
-    border-radius: 12px;
+    border-radius: 2px;
     cursor: pointer;
     color: #495057;
     transition: border-color 0.2s ease, background 0.2s ease;
@@ -2797,7 +2814,7 @@ body[data-theme="dark"]::after {
     flex-direction: row;
     gap: 6px;
     padding: 8px 14px;
-    border-radius: 8px;
+    border-radius: 2px;
 }
 
 .widget-type-group .widget-type-icon {
@@ -2898,7 +2915,7 @@ body[data-theme="dark"]::after {
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border-radius: 4px;
+    border-radius: 2px;
     background: rgba(255, 255, 255, 0.12);
 }
 
@@ -2963,7 +2980,7 @@ body[data-theme="dark"]::after {
     padding: 8px 12px;
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: 2px;
     font-size: 0.9rem;
     color: #333;
     cursor: pointer;
@@ -3004,7 +3021,7 @@ body[data-theme="dark"]::after {
     line-height: 1.4;
     color: #667eea;
     border: 1px solid #667eea;
-    border-radius: 10px;
+    border-radius: 2px;
     padding: 0 6px;
     white-space: nowrap;
     cursor: pointer;
@@ -3562,7 +3579,7 @@ body[data-theme="dark"] .engine-item {
     color: #c4c9d0;
 }
 
-/* 设置页的 .engine-item 带白色底，下拉面板内需去掉 */
+/* 下拉面板内的引擎项使用透明底 */
 body[data-theme="dark"] .search-engine-dropdown .engine-item {
     background: transparent;
 }
@@ -3801,4 +3818,193 @@ body[data-theme="dark"] .todo-entry-remind {
 body[data-theme="dark"] .todo-entry-remind.overdue {
     color: #f0736a;
     border-color: #f0736a;
+}
+
+/* 鼠标位置气泡确认框 */
+.confirm-popover {
+    --confirm-bg: #ffffff;
+    --confirm-border: #d8dce2;
+    position: fixed;
+    z-index: 10000;
+    width: max-content;
+    max-width: 320px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--confirm-bg);
+    border: 1px solid var(--confirm-border);
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.confirm-popover::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--confirm-bg);
+    border: 1px solid var(--confirm-border);
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.confirm-popover[data-place="above"]::after {
+    bottom: -5px;
+    left: var(--arrow-left, 50%);
+    border-top: none;
+    border-left: none;
+}
+
+.confirm-popover[data-place="below"]::after {
+    top: -5px;
+    left: var(--arrow-left, 50%);
+    border-bottom: none;
+    border-right: none;
+}
+
+.confirm-popover-title {
+    color: var(--color-text);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+.confirm-popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-1);
+}
+
+.confirm-popover-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--confirm-border);
+    border-radius: 2px;
+    background: #f1f3f6;
+    color: #1a1a1a;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.confirm-popover-btn:hover {
+    background: #e6e9ee;
+}
+
+.confirm-popover-btn.danger {
+    background: #e5484d;
+    border-color: #e5484d;
+    color: #ffffff;
+}
+
+.confirm-popover-btn.danger:hover {
+    background: #cf3f44;
+}
+
+.confirm-popover-btn.primary {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff;
+}
+
+.confirm-popover-btn.primary:hover {
+    background: #7b8bf0;
+}
+
+body[data-theme="dark"] .confirm-popover {
+    --confirm-bg: #22252a;
+    --confirm-border: #3a3f47;
+}
+
+body[data-theme="dark"] .confirm-popover-btn {
+    background: #2f333a;
+    color: #e6e8eb;
+}
+
+body[data-theme="dark"] .confirm-popover-btn:hover {
+    background: #3a3f47;
+}
+
+body[data-theme="dark"] .confirm-popover-btn.danger {
+    background: #e5484d;
+    border-color: #e5484d;
+    color: #ffffff;
+}
+
+body[data-theme="dark"] .confirm-popover-btn.danger:hover {
+    background: #cf3f44;
+}
+
+body[data-theme="dark"] .confirm-popover-btn.primary {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff;
+}
+
+/* 页面内轻提示 */
+.toast-container {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 10020;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.toast-item {
+    max-width: 320px;
+    padding: 8px 12px;
+    border: 1px solid #d8dce2;
+    border-left: 3px solid #8b929c;
+    border-radius: 2px;
+    background: #ffffff;
+    color: var(--color-text);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast-item.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast-item.success {
+    border-left-color: #2fa76a;
+}
+
+.toast-item.error {
+    border-left-color: #e5484d;
+}
+
+/* 表单内联错误 */
+.form-error {
+    margin: 0 0 var(--space-2);
+    padding: 6px 8px;
+    border-left: 3px solid #e5484d;
+    background: #fdf0f0;
+    color: #b3373b;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+body[data-theme="dark"] .toast-item {
+    background: #22252a;
+    border-color: #3a3f47;
+    color: #e6e8eb;
+}
+
+body[data-theme="dark"] .toast-item.success {
+    border-left-color: #2fa76a;
+}
+
+body[data-theme="dark"] .toast-item.error {
+    border-left-color: #e5484d;
+}
+
+body[data-theme="dark"] .form-error {
+    background: #3a2426;
+    color: #f0736a;
 }

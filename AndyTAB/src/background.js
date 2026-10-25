@@ -266,7 +266,7 @@ const TODO_ALARM_PREFIX = 'todo_remind_';
 const TODO_NOTIFY_CLOSE_PREFIX = 'todo_notify_close_';
 const NOTIFICATION_AUTO_CLOSE_MS = 30000;
 
-// 同一次触发可能同时被启动同步与 alarm 回调处理，按 id+时间戳去重避免双通知
+// 同一次触发可能被同步流程与 alarm 回调同时处理，按 id+时间戳去重
 const notifiedKeys = new Set();
 
 function claimTodoNotification(todo) {
@@ -314,7 +314,7 @@ async function syncTodoAlarms() {
     try {
         const todos = (await chrome.storage.local.get([STORAGE_KEYS.TODOS]))[STORAGE_KEYS.TODOS] || [];
         const pending = todos.filter(t => !t.completed && typeof t.remindAt === 'number' && t.remindAt > Date.now());
-        // 按待办 id 保留 alarm：到点的待办同样可能正被 alarm 回调推进，不能因“时间已过”而清除
+        // 已配置提醒的待办都保留同名 alarm，包括正在到点、等待回调推进的条目
         const keepNames = new Set(
             todos
                 .filter(t => !t.completed && typeof t.remindAt === 'number')

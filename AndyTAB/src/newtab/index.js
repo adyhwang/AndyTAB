@@ -541,7 +541,7 @@ function showSyncConflictDialog(needSync, hasLocalData) {
 
         } catch (error) {
             console.error('处理同步冲突失败：', error);
-            alert('处理同步冲突失败：' + error.message);
+            showNotification('错误', '处理同步冲突失败：' + error.message, 'error');
             confirmButton.disabled = false;
             confirmButton.textContent = '确定';
         }
@@ -1374,7 +1374,13 @@ async function deleteTodo(index) {
     const todo = todos[index];
     const rawText = todo && todo.text ? todo.text.trim() : '';
     const name = rawText.length > 20 ? `${rawText.slice(0, 20)}…` : rawText || '这条待办';
-    if (!confirm(`确定要删除待办 "${name}" 吗？`)) return false;
+    const confirmed = await showConfirmPopover({
+        title: `确定要删除待办 "${name}" 吗？`,
+        confirmText: `确认删除「${name}」`,
+        cancelText: '不删除',
+        danger: true
+    });
+    if (!confirmed) return false;
 
     todos.splice(index, 1);
     await storageManager.saveData(STORAGE_KEYS.TODOS, todos);
@@ -1796,7 +1802,8 @@ function openTodoRemindPopover(index, anchor) {
 
     todoRemindPopover = pop;
     todoRemindOutsideHandler = (e) => {
-        if (!pop.contains(e.target)) closeTodoRemindPopover();
+        // 确认气泡属于该浮窗的延伸，点击它不算“点击外部”
+        if (!pop.contains(e.target) && !e.target.closest('.confirm-popover')) closeTodoRemindPopover();
     };
     setTimeout(() => document.addEventListener('mousedown', todoRemindOutsideHandler, true), 0);
 }
@@ -2551,10 +2558,14 @@ function editShortcut(index) {
     });
 }
 
-function confirmDeleteShortcut(index, name) {
-    if (confirm(`确定要删除快捷方式 "${name}" 吗？`)) {
-        deleteShortcut(index);
-    }
+async function confirmDeleteShortcut(index, name) {
+    const confirmed = await showConfirmPopover({
+        title: `确定要删除快捷方式 "${name}" 吗？`,
+        confirmText: `确认删除「${name}」`,
+        cancelText: '不删除',
+        danger: true
+    });
+    if (confirmed) await deleteShortcut(index);
 }
 
 async function deleteShortcut(index) {
@@ -3543,7 +3554,7 @@ function removeEdgeHighlights() {
 function handleDragOverGlobal(e) {
     if (!isEditMode || !draggedItem) return;
 
-    // 以分页图标区域（网格）为基准，而非最后一个图标，避免末行未排满时位置偏移
+    // 以整页图标网格为基准计算翻页提示位置，末行未排满时也能保持左右对称
     const currentPageGrid = document.querySelector(`.swiper-slide:nth-child(${currentPage}) .shortcuts-grid`);
     if (!currentPageGrid) return;
 
@@ -4587,8 +4598,21 @@ function initSettingsThemeAndReset() {
 }
 
 async function clearAllData() {
-    if (!confirm('确定要清除所有数据吗？\n快捷方式、小组件、待办、设置和同步配置都将被删除。')) return;
-    if (!confirm('再次确认：所有数据将被永久删除且无法恢复，确定继续吗？')) return;
+    const first = await showConfirmPopover({
+        title: '确定要清除所有数据吗？\n快捷方式、小组件、待办、设置和同步配置都将被删除。',
+        confirmText: '继续',
+        cancelText: '不清除',
+        danger: true
+    });
+    if (!first) return;
+
+    const second = await showConfirmPopover({
+        title: '再次确认：所有数据将被永久删除且无法恢复，确定继续吗？',
+        confirmText: '永久删除所有数据',
+        cancelText: '取消',
+        danger: true
+    });
+    if (!second) return;
 
     await chrome.storage.local.clear();
     localStorage.clear();
@@ -4596,7 +4620,12 @@ async function clearAllData() {
 }
 
 async function resetSettingsToDefaults() {
-    if (!confirm('确定要将设置恢复为默认值吗？\n快捷方式、待办、小组件与同步配置不会受影响。')) return;
+    const confirmed = await showConfirmPopover({
+        title: '确定要将设置恢复为默认值吗？\n快捷方式、待办、小组件与同步配置不会受影响。',
+        confirmText: '恢复默认设置',
+        cancelText: '不恢复'
+    });
+    if (!confirmed) return;
 
     const defaults = await storageManager.readOptionsFile('andy_tab_settings.json');
     if (!defaults) {
@@ -4631,6 +4660,12 @@ function initSettingsTabSwitching() {
                     pane.classList.add('active');
                 }
             });
+
+            // 每次进入同步页都重新拉取最新状态与云端备份列表
+            if (targetTab === 'sync') {
+                updateSyncStatusUI().catch((error) => console.error('刷新同步状态失败:', error));
+                loadBackupFiles();
+            }
         });
     });
 }
@@ -4842,7 +4877,13 @@ async function handleImportData(e) {
         return;
     }
 
-    if (!confirm(`确定要导入备份文件 "${file.name}" 吗？\n此操作将覆盖当前所有数据。`)) {
+    const confirmed = await showConfirmPopover({
+        title: `确定要导入备份文件 "${file.name}" 吗？\n此操作将覆盖当前所有数据。`,
+        confirmText: '覆盖并导入',
+        cancelText: '不导入',
+        danger: true
+    });
+    if (!confirmed) {
         return;
     }
 
@@ -5663,7 +5704,13 @@ function bindDeleteBackupEvents() {
 }
 
 async function deleteBackup(backupName) {
-    if (!confirm(`确定要删除备份文件 "${backupName}" 吗？\n此操作不可恢复。`)) {
+    const confirmed = await showConfirmPopover({
+        title: `确定要删除备份文件 "${backupName}" 吗？\n此操作不可恢复。`,
+        confirmText: `确认删除「${backupName}」`,
+        cancelText: '不删除',
+        danger: true
+    });
+    if (!confirmed) {
         return;
     }
 
@@ -5683,7 +5730,13 @@ async function deleteBackup(backupName) {
 }
 
 async function restoreFromBackup(backupFileName) {
-    if (!confirm(`确定要从备份文件 "${backupFileName}" 恢复数据吗？\n此操作将覆盖当前所有数据。`)) {
+    const confirmed = await showConfirmPopover({
+        title: `确定要从备份文件 "${backupFileName}" 恢复数据吗？\n此操作将覆盖当前所有数据。`,
+        confirmText: '覆盖并恢复',
+        cancelText: '不恢复',
+        danger: true
+    });
+    if (!confirmed) {
         return;
     }
 
@@ -5703,18 +5756,161 @@ async function restoreFromBackup(backupFileName) {
     }
 }
 
+let confirmPointerX = window.innerWidth / 2;
+let confirmPointerY = window.innerHeight / 2;
+let activeConfirmClose = null;
+
+document.addEventListener('pointerdown', (e) => {
+    confirmPointerX = e.clientX;
+    confirmPointerY = e.clientY;
+}, true);
+
+// 鼠标位置气泡确认框，返回用户是否确认
+function showConfirmPopover({ title, confirmText, cancelText, danger = false }) {
+    if (activeConfirmClose) activeConfirmClose(false);
+
+    return new Promise((resolve) => {
+        const pop = document.createElement('div');
+        pop.className = 'confirm-popover';
+        pop.style.visibility = 'hidden';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'confirm-popover-title';
+        titleEl.textContent = title;
+
+        const actions = document.createElement('div');
+        actions.className = 'confirm-popover-actions';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'confirm-popover-btn';
+        cancelBtn.textContent = cancelText;
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = `confirm-popover-btn ${danger ? 'danger' : 'primary'}`;
+        okBtn.textContent = confirmText;
+
+        actions.append(cancelBtn, okBtn);
+        pop.append(titleEl, actions);
+        document.body.appendChild(pop);
+
+        // 默认贴在光标上方居中，上方空间不足时翻到下方
+        const rect = pop.getBoundingClientRect();
+        const gap = 14;
+        const edge = 8;
+        const left = Math.max(edge, Math.min(confirmPointerX - rect.width / 2, window.innerWidth - rect.width - edge));
+        let top = confirmPointerY - rect.height - gap;
+        const below = top < edge;
+        if (below) top = confirmPointerY + gap;
+
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+        pop.dataset.place = below ? 'below' : 'above';
+        pop.style.setProperty('--arrow-left', `${Math.max(10, Math.min(confirmPointerX - left, rect.width - 10))}px`);
+        pop.style.visibility = '';
+
+        const close = (result) => {
+            if (activeConfirmClose !== close) return;
+            activeConfirmClose = null;
+            document.removeEventListener('pointerdown', onOutside, true);
+            document.removeEventListener('keydown', onKey, true);
+            pop.remove();
+            resolve(result);
+        };
+        const onOutside = (e) => {
+            if (!pop.contains(e.target)) close(false);
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                close(false);
+            }
+        };
+
+        cancelBtn.addEventListener('click', () => close(false));
+        okBtn.addEventListener('click', () => close(true));
+
+        activeConfirmClose = close;
+        // 延后绑定，避免触发本次确认的同一事件立刻判定为“点击外部”
+        setTimeout(() => {
+            if (activeConfirmClose !== close) return;
+            document.addEventListener('pointerdown', onOutside, true);
+            document.addEventListener('keydown', onKey, true);
+        }, 0);
+    });
+}
+
+const TOAST_DURATION = 3000;
+let toastContainer = null;
+const activeToasts = new Map();
+
+function ensureToastContainer() {
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.className = 'toast-container';
+        document.body.appendChild(toastContainer);
+    }
+    return toastContainer;
+}
+
+function removeToast(key) {
+    const item = activeToasts.get(key);
+    if (!item) return;
+    activeToasts.delete(key);
+    item.el.classList.remove('show');
+    setTimeout(() => item.el.remove(), 200);
+}
+
+// 页面内轻提示：相同内容合并并延长显示，避免堆叠打扰
+function showToast(message, type = 'info') {
+    if (!message) return;
+    const key = `${type}|${message}`;
+    const existing = activeToasts.get(key);
+    if (existing) {
+        clearTimeout(existing.timer);
+        existing.timer = setTimeout(() => removeToast(key), TOAST_DURATION);
+        return;
+    }
+
+    const box = ensureToastContainer();
+    const el = document.createElement('div');
+    el.className = `toast-item ${type}`;
+    el.textContent = message;
+    box.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+
+    while (box.children.length > 3) {
+        const first = box.firstElementChild;
+        for (const [k, v] of activeToasts) {
+            if (v.el === first) {
+                activeToasts.delete(k);
+                clearTimeout(v.timer);
+            }
+        }
+        first.remove();
+    }
+
+    const timer = setTimeout(() => removeToast(key), type === 'error' ? 5000 : TOAST_DURATION);
+    activeToasts.set(key, { el, timer });
+}
+
+// 页面内操作提示统一走轻量 toast
 function showNotification(title, message, type = 'info') {
+    const genericTitles = ['成功', '错误', '提示', '警告'];
+    showToast(genericTitles.includes(title) ? message : `${title}：${message}`, type);
+}
 
-    if (chrome.notifications) {
-        chrome.notifications.create({
-            type: 'basic',
-            iconUrl: chrome.runtime.getURL('src/assets/icons/icon48.png'),
-            title: title,
-            message: message
-        });
-    } else {
-
-        alert(`${title}: ${message}`);
+// 表单校验错误就地显示，用户输入后自动消失
+function setFormError(errorEl, message) {
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+    const form = errorEl.closest('form');
+    if (form) {
+        form.addEventListener('input', () => {
+            errorEl.hidden = true;
+        }, { once: true });
     }
 }
 
@@ -5909,20 +6105,28 @@ async function handleEngineFormSubmit() {
     const engineName = document.getElementById('engine-name').value.trim();
     const engineUrl = document.getElementById('engine-url').value.trim();
 
+    const engineError = document.getElementById('engine-form-error');
+    const engineKeyInput = document.getElementById('engine-key');
+    const engineNameInput = document.getElementById('engine-name');
+    const engineUrlInput = document.getElementById('engine-url');
+
     if (!engineKey || !engineName || !engineUrl) {
-        showNotification('错误', '请填写所有必填字段', 'error');
+        setFormError(engineError, '请填写标识、显示名称和搜索网址');
+        (!engineKey ? engineKeyInput : !engineName ? engineNameInput : engineUrlInput).focus();
         return;
     }
 
     try {
         new URL(engineUrl);
     } catch (e) {
-        showNotification('错误', '请输入有效的URL', 'error');
+        setFormError(engineError, '请输入有效的搜索网址（需包含 http:// 或 https://）');
+        engineUrlInput.focus();
         return;
     }
 
     if (!engineUrl.includes('%s')) {
-        showNotification('错误', 'URL必须包含%s作为搜索关键词占位符', 'error');
+        setFormError(engineError, '搜索网址中需用 %s 代表搜索关键词');
+        engineUrlInput.focus();
         return;
     }
 
@@ -5936,7 +6140,8 @@ async function handleEngineFormSubmit() {
     } else {
 
         if (engines[engineKey]) {
-            showNotification('错误', '该搜索引擎标识已存在', 'error');
+            setFormError(engineError, '该搜索引擎标识已存在，请换一个');
+            engineKeyInput.focus();
             return;
         }
         engines[engineKey] = { name: engineName, url: engineUrl };
@@ -5960,7 +6165,13 @@ async function deleteEngine(key) {
         return;
     }
 
-    if (confirm(`确定要删除搜索引擎 "${key}" 吗？`)) {
+    const confirmed = await showConfirmPopover({
+        title: `确定要删除搜索引擎 "${key}" 吗？`,
+        confirmText: `确认删除「${key}」`,
+        cancelText: '不删除',
+        danger: true
+    });
+    if (confirmed) {
         const engines = await getSearchEngines();
         delete engines[key];
 
@@ -6834,34 +7045,41 @@ function handleWidgetImportFile(e) {
 }
 
 function validateWidgetForm(data) {
+    const errorEl = document.getElementById('widget-form-error');
     if (!data.name) {
-        showNotification('错误', '请填写小组件名称', 'error');
+        setFormError(errorEl, '请填写小组件名称');
+        document.getElementById('widget-name')?.focus();
         return false;
     }
     if (!Number.isFinite(data.w) || !Number.isFinite(data.h) || data.w < 120 || data.h < 80) {
-        showNotification('错误', '请填写有效的宽高（宽≥120，高≥80）', 'error');
+        setFormError(errorEl, '请填写有效的宽高（宽≥120，高≥80）');
+        document.getElementById('widget-width')?.focus();
         return false;
     }
     if (data.type === 'iframe') {
         if (!data.url) {
-            showNotification('错误', '请填写网页地址', 'error');
+            setFormError(errorEl, '请填写网页地址');
+            document.getElementById('widget-url')?.focus();
             return false;
         }
         try {
             const u = new URL(data.url);
             if (!/^https?:$/.test(u.protocol)) throw new Error('protocol');
         } catch (e) {
-            showNotification('错误', '请输入有效的网页地址（http/https）', 'error');
+            setFormError(errorEl, '请输入有效的网页地址（http/https）');
+            document.getElementById('widget-url')?.focus();
             return false;
         }
     } else if (data.type === 'customCode') {
         if (!data.html) {
-            showNotification('错误', '请填写 HTML 代码', 'error');
+            setFormError(errorEl, '请填写 HTML 代码');
+            document.getElementById('widget-html')?.focus();
             return false;
         }
     } else {
         return false;
     }
+    errorEl.hidden = true;
     return true;
 }
 
@@ -6913,10 +7131,17 @@ function handleWidgetFormSubmit() {
     closeWidgetModal();
 }
 
-function deleteWidget(uuid) {
+async function deleteWidget(uuid) {
     const w = widgets.find((item) => item.uuid === uuid);
     if (!w) return;
-    if (!confirm(`确定要删除小组件 "${w.name || '未命名'}" 吗？`)) return;
+    const name = w.name || '未命名';
+    const confirmed = await showConfirmPopover({
+        title: `确定要删除小组件 "${name}" 吗？`,
+        confirmText: `确认删除「${name}」`,
+        cancelText: '不删除',
+        danger: true
+    });
+    if (!confirmed) return;
     widgets = widgets.filter((item) => item.uuid !== uuid);
     saveWidgetsDebounced();
     renderWidgets();

@@ -269,6 +269,8 @@
                         </div>
                     </div>
 
+                    <p class="form-error" id="widget-form-error" hidden></p>
+
                     <div class="form-actions">
                         <button type="button" id="widget-import-btn" class="btn btn-secondary">导入</button>
                         <button type="button" id="widget-export-btn" class="btn btn-secondary">导出</button>
@@ -845,6 +847,7 @@
                                         placeholder="例如: https://www.google.com/search?q=%s" required>
                                     <small class="form-help">请用“%s”代替搜索字词</small>
                                 </div>
+                                <p class="form-error" id="engine-form-error" hidden></p>
                                 <div class="form-actions">
                                     <button type="submit" class="btn btn-primary">保存</button>
                                     <button type="button" id="cancel-engine-btn" class="btn btn-secondary">取消</button>
