@@ -3911,6 +3911,11 @@ body[data-theme="dark"] .todo-entry-remind.overdue {
 body[data-theme="dark"] .confirm-popover {
     --confirm-bg: #22252a;
     --confirm-border: #3a3f47;
+    color: #e6e8eb;
+}
+
+body[data-theme="dark"] .confirm-popover-title {
+    color: #e6e8eb;
 }
 
 body[data-theme="dark"] .confirm-popover-btn {
