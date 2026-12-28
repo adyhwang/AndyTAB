@@ -5609,8 +5609,6 @@ async function handleRestoreData() {
     try {
 
         await loadBackupFiles();
-
-        bindBackupListEvents();
     } catch (error) {
         console.error('获取备份列表失败:', error);
         showNotification('错误', '获取备份列表失败: ' + error.message, 'error');
@@ -5689,6 +5687,7 @@ function renderBackupFiles(backupFiles) {
     }).join('');
 
     bindDeleteBackupEvents();
+    bindBackupListEvents();
 }
 
 function bindDeleteBackupEvents() {

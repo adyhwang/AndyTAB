@@ -41,14 +41,14 @@ class WebDAVClient {
         return options;
     }
 
-    async sendRequest(path, options) {
+    async sendRequest(path, options, timeout = this.config.timeout) {
         const url = `${this.config.url}${path}`;
         let timeoutId;
 
         try {
 
             const controller = new AbortController();
-            timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+            timeoutId = setTimeout(() => controller.abort(), timeout);
 
             const fetchOptions = {
                 ...options,
@@ -212,7 +212,8 @@ class WebDAVClient {
     async getFile(path) {
         try {
             const options = this.buildRequestOptions('GET');
-            return await this.sendRequest(path, options);
+            // 备份文件可能较大或服务器响应慢，传输类请求放宽到60秒，避免被默认10秒超时中断
+            return await this.sendRequest(path, options, 60000);
         } catch (error) {
             throw new Error(`获取文件失败: ${error.message}`);
         }
@@ -221,7 +222,7 @@ class WebDAVClient {
     async putFile(path, content, contentType = null) {
         try {
             const options = this.buildRequestOptions('PUT', content, contentType);
-            await this.sendRequest(path, options);
+            await this.sendRequest(path, options, 60000);
             return { success: true, message: '文件上传成功' };
         } catch (error) {
             throw new Error(`上传文件失败: ${error.message}`);

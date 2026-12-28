@@ -416,7 +416,11 @@ class StorageManager {
 
     _notifyBackground(type) {
         try {
-            chrome.runtime.sendMessage({ type });
+            // sendMessage 返回的 Promise 若被拒绝（如 Service Worker 休眠中断消息通道）会产生未捕获的 AbortError
+            const result = chrome.runtime.sendMessage({ type });
+            if (result && typeof result.catch === 'function') {
+                result.catch(() => {});
+            }
         } catch (e) {
 
         }
@@ -619,7 +623,8 @@ class StorageManager {
 
     async _restoreFromJson(jsonData) {
         try {
-            const data = JSON.parse(jsonData);
+            // WebDAV服务器若返回 application/json，sendRequest已解析为对象，无需再次parse
+            const data = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
             await this.saveAllData(data);
             return { success: true, message: '完整备份恢复成功' };
         } catch (error) {
@@ -778,9 +783,9 @@ class StorageManager {
         const shortcuts = [];
         const lines = txtData.split('\n');
 
-        for (const line of lines) {
+        lines.forEach((line, lineIndex) => {
             const trimmedLine = line.trim();
-            if (!trimmedLine) continue;
+            if (!trimmedLine) return;
 
             try {
                 const item = JSON.parse(trimmedLine);
@@ -789,6 +794,8 @@ class StorageManager {
                         id: Date.now() + Math.random().toString(36).substr(2, 9),
                         name: item.title,
                         url: item.url,
+                        // 缺失order的行（如手工编辑的文件）按文件行号参与排序
+                        order: typeof item.order === 'number' ? item.order : lineIndex,
                         iconType: item.iconType || 'auto',
                         icon: item.icon || '',
                         customColor: item.customColor || null
@@ -797,7 +804,10 @@ class StorageManager {
             } catch {
 
             }
-        }
+        });
+
+        shortcuts.sort((a, b) => a.order - b.order);
+        shortcuts.forEach(shortcut => delete shortcut.order);
 
         return shortcuts;
     }
@@ -977,7 +987,7 @@ class StorageManager {
 
             const storagePath = await this._getStoragePath();
             const syncDataStr = await this.webdavClient.getFile(`${storagePath}/andy_tab_sync.json`);
-            const syncData = JSON.parse(syncDataStr);
+            const syncData = typeof syncDataStr === 'string' ? JSON.parse(syncDataStr) : syncDataStr;
 
             await this.saveAllData(syncData, mode);
 
